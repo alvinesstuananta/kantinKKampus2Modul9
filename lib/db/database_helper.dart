@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -8,6 +9,8 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   Database? _database;
+  final List<Pesanan> _webPesanan = [];
+  int _webAutoId = 1;
 
   Future<Database> get database async {
     _database ??= await _initDatabase();
@@ -34,17 +37,40 @@ class DatabaseHelper {
   }
 
   Future<int> tambahPesanan(Pesanan pesanan) async {
+    if (kIsWeb) {
+      final idBaru = _webAutoId++;
+      _webPesanan.insert(
+        0,
+        Pesanan(
+          id: idBaru,
+          ringkasanItem: pesanan.ringkasanItem,
+          totalItem: pesanan.totalItem,
+          totalHarga: pesanan.totalHarga,
+          tanggal: pesanan.tanggal,
+        ),
+      );
+      return idBaru;
+    }
     final db = await database;
     return db.insert('pesanan', pesanan.toMap());
   }
 
   Future<List<Pesanan>> ambilSemuaPesanan() async {
+    if (kIsWeb) {
+      return List<Pesanan>.from(_webPesanan);
+    }
     final db = await database;
     final hasil = await db.query('pesanan', orderBy: 'id DESC');
     return hasil.map((baris) => Pesanan.fromMap(baris)).toList();
   }
 
   Future<int> ubahPesanan(Pesanan pesanan) async {
+    if (kIsWeb) {
+      final index = _webPesanan.indexWhere((item) => item.id == pesanan.id);
+      if (index < 0) return 0;
+      _webPesanan[index] = pesanan;
+      return 1;
+    }
     final db = await database;
     return db.update(
       'pesanan',
@@ -55,6 +81,11 @@ class DatabaseHelper {
   }
 
   Future<int> hapusPesanan(int id) async {
+    if (kIsWeb) {
+      final panjangAwal = _webPesanan.length;
+      _webPesanan.removeWhere((item) => item.id == id);
+      return panjangAwal - _webPesanan.length;
+    }
     final db = await database;
     return db.delete('pesanan', where: 'id = ?', whereArgs: [id]);
   }

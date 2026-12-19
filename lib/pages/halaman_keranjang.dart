@@ -71,8 +71,13 @@ class HalamanKeranjang extends StatelessWidget {
 
                   context.read<KeranjangCubit>().kosongkan();
 
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Pesanan berhasil disimpan.')),
+                  );
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const HalamanRiwayat()),
                   );
                 },
               ),
